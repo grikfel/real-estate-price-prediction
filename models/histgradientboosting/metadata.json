@@ -1,0 +1,19 @@
+{
+    "model": "HistGradientBoosting",
+    "parameters": {
+        "learning_rate": 0.1,
+        "max_iter": 300,
+        "max_leaf_nodes": 63,
+        "l2_regularization": 1.0
+    },
+    "MAE": 7737192.590860941,
+    "RMSE": 30735863.392520797,
+    "MAPE": 12.845080931145844,
+    "R2": 0.8440636438145801,
+    "Acc@10": 58.025134649910235,
+    "Acc@15": 72.60323159784559,
+    "Acc@20": 80.96947935368043,
+    "training_time_sec": 9.635636599967256,
+    "prediction_time_sec": 0.020576100097969174,
+    "prediction_time_per_object_sec": 7.3881867497196315e-06
+}
