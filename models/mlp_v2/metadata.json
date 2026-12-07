@@ -1,0 +1,89 @@
+{
+    "model_name": "MLP v2",
+    "best_experiment": "mlp_v2_exp_03",
+    "model_config": {
+        "model_name": "MLP v2",
+        "num_numeric_features": 7,
+        "categorical_cardinalities": [
+            3,
+            308,
+            3,
+            5
+        ],
+        "embedding_dims": [
+            2,
+            16,
+            2,
+            3
+        ],
+        "input_dim": 30,
+        "hidden_dims": [
+            256,
+            128,
+            64
+        ],
+        "dropout": 0.05
+    },
+    "training_config": {
+        "learning_rate": 0.0005,
+        "weight_decay": 0.0001,
+        "batch_size": 256,
+        "max_epochs": 150,
+        "patience": 15,
+        "min_delta": 0.01,
+        "huber_delta": 1.0,
+        "scheduler_patience": 5,
+        "scheduler_factor": 0.5,
+        "random_state": 42
+    },
+    "parameter_count": 54108,
+    "best_epoch": 49,
+    "epochs_completed": 64,
+    "training_time_seconds": 19.869772699999885,
+    "device": "cuda",
+    "peak_gpu_memory_mb": 18.85205078125,
+    "validation_metrics": {
+        "MAE": 9279172.205972096,
+        "RMSE": 43435402.078545,
+        "MAPE": 13.25896763804932,
+        "R2": 0.6885816155269262,
+        "Acc@10": 54.54219030520646,
+        "Acc@15": 69.73070017953322,
+        "Acc@20": 80.61041292639139
+    },
+    "target_scaler": {
+        "mean": 16.60400410311009,
+        "std": 1.0831049182985943,
+        "transform": "standardized_log1p"
+    },
+    "features": [
+        "Minutes to metro",
+        "Number of rooms",
+        "Area",
+        "Living area",
+        "Kitchen area",
+        "Floor",
+        "Number of floors",
+        "Apartment type",
+        "Metro station",
+        "Region",
+        "Renovation"
+    ],
+    "numeric_features": [
+        "Minutes to metro",
+        "Number of rooms",
+        "Area",
+        "Living area",
+        "Kitchen area",
+        "Floor",
+        "Number of floors"
+    ],
+    "categorical_features": [
+        "Apartment type",
+        "Metro station",
+        "Region",
+        "Renovation"
+    ],
+    "target": "Price",
+    "pytorch_version": "2.7.1+cu128"
+}

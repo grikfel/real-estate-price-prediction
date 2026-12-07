@@ -1,0 +1,2 @@
+experiment_name,hidden_dims,embedding_dims,input_dim,dropout,learning_rate,batch_size,parameter_count,best_epoch,epochs_completed,training_time,device,peak_gpu_memory_mb,MAE,RMSE,MAPE,R2,Acc@10,Acc@15,Acc@20
+mlp_v2_exp_03,"[256, 128, 64]","[2, 16, 2, 3]",30,0.05,0.0005,256,54108,49,64,19.869772699999885,cuda,18.85205078125,9279172.205972096,43435402.078545,13.25896763804932,0.6885816155269262,54.54219030520646,69.73070017953322,80.61041292639139

@@ -1,0 +1,5 @@
+feature,known_categories,cardinality,unknown_count,unknown_percent
+Apartment type,2,3,0,0.0
+Metro station,307,308,7,0.2513464991023339
+Region,2,3,0,0.0
+Renovation,4,5,0,0.0
