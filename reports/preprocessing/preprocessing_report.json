@@ -1,0 +1,33 @@
+{
+    "initial_rows": 22676,
+    "exact_duplicates_removed": 1835,
+    "metro_categories_before": 547,
+    "metro_categories_after_normalization": 317,
+    "missing_rows_removed": 0,
+    "normalized_duplicates_removed": 16,
+    "quality_violations": {
+        "invalid_price": 0,
+        "invalid_area": 0,
+        "invalid_living_area": 0,
+        "invalid_kitchen_area": 0,
+        "living_area_exceeds_total": 0,
+        "kitchen_area_exceeds_total": 1,
+        "sum_of_areas_exceeds_total": 761,
+        "invalid_floor": 0,
+        "invalid_number_of_floors": 0,
+        "floor_exceeds_number_of_floors": 1502,
+        "invalid_metro_time": 0,
+        "invalid_number_of_rooms": 0
+    },
+    "invalid_rows_removed": 2260,
+    "final_rows": 18565,
+    "total_removed": 4111,
+    "retained_percent": 81.87,
+    "final_metro_categories": 316,
+    "split_sizes": {
+        "train": 12995,
+        "validation": 2785,
+        "test": 2785
+    },
+    "encoded_feature_count": 322
+}
