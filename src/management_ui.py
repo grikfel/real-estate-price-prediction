@@ -8,8 +8,13 @@
 
 from collections import deque
 
+import io
+import time
+import hashlib
 import pandas as pd
 import streamlit as st
+from features import FEATURES
+from predict import RealEstatePredictor
 
 from management import (
     REPORTS_DIR,
@@ -481,6 +486,393 @@ def display_reports_tab():
     )
 
 
+def display_experiment_prediction_tab():
+    """
+    Загрузка и применение моделей,
+    сохраненных в пользовательских экспериментах.
+    """
+
+    st.subheader("Применение сохраненных моделей")
+
+    st.info(
+        "В этом разделе можно загрузить ранее "
+        "обученную экспериментальную модель "
+        "и получить прогноз стоимости недвижимости. "
+        "Основные модели системы не изменяются."
+    )
+
+    # Поиск экспериментов с сохраненными моделями.
+    experiments = {}
+
+    for path in get_experiments():
+
+        predictor = RealEstatePredictor(
+            path / "models"
+        )
+
+        available_models = (
+            predictor.get_available_models()
+        )
+
+        if available_models:
+
+            experiments[path.name] = {
+                "path": path,
+                "models": available_models
+            }
+
+    if not experiments:
+
+        st.warning(
+            "Сохраненные экспериментальные модели "
+            "отсутствуют. Сначала выполните обучение "
+            "на вкладке «Обучение»."
+        )
+
+        return
+
+    # Выбор эксперимента.
+    experiment_name = st.selectbox(
+        "Выберите сохраненный эксперимент",
+        list(experiments.keys()),
+        key="prediction_experiment"
+    )
+
+    experiment = experiments[experiment_name]
+
+    experiment_path = experiment["path"]
+
+    model_name = st.selectbox(
+        "Выберите модель для применения",
+        experiment["models"],
+        key="experiment_prediction_model"
+    )
+
+    st.caption(
+        f"Источник модели: {experiment_name}"
+    )
+
+    # Создание идентификатора выбранной модели.
+    model_key = (
+        experiment_name,
+        model_name
+    )
+
+    # Сброс ранее загруженной модели при смене выбора.
+    if (
+        st.session_state.get(
+            "experiment_loaded_model_key"
+        ) != model_key
+    ):
+
+        st.session_state.pop(
+            "experiment_predictor",
+            None
+        )
+
+        st.session_state.pop(
+            "experiment_prediction_result",
+            None
+        )
+
+        st.session_state.pop(
+            "experiment_loaded_model_key",
+            None
+        )
+
+    # Восстановление сохраненной модели.
+    if st.button(
+        "Загрузить сохраненную модель",
+        type="primary",
+        key="load_experiment_model"
+    ):
+
+        try:
+
+            start = time.perf_counter()
+
+            predictor = RealEstatePredictor(
+                experiment_path / "models"
+            )
+
+            predictor.load_model(model_name)
+
+            loading_time = (
+                time.perf_counter() - start
+            )
+
+            st.session_state[
+                "experiment_predictor"
+            ] = predictor
+
+            st.session_state[
+                "experiment_loaded_model_key"
+            ] = model_key
+
+            st.session_state[
+                "experiment_loading_time"
+            ] = loading_time
+
+            st.session_state.pop(
+                "experiment_prediction_result",
+                None
+            )
+
+        except Exception as error:
+
+            st.error(
+                f"Ошибка загрузки модели: {error}"
+            )
+
+    predictor = st.session_state.get(
+        "experiment_predictor"
+    )
+
+    if predictor is None:
+
+        st.caption(
+            "Для продолжения загрузите "
+            "выбранную модель."
+        )
+
+        return
+
+    st.success(
+        f"Модель {model_name} успешно загружена."
+    )
+
+    st.metric(
+        "Время загрузки модели",
+        f"{st.session_state['experiment_loading_time']:.3f} с"
+    )
+
+    st.divider()
+
+    st.subheader("Прогнозирование стоимости")
+
+    # Формирование шаблона на основе данных
+    # выбранного эксперимента.
+    train_path = (
+        experiment_path
+        / "data"
+        / "processed"
+        / "train.csv"
+    )
+
+    if train_path.is_file():
+
+        template = pd.read_csv(
+            train_path,
+            nrows=5
+        )[FEATURES]
+
+        st.download_button(
+            "Скачать шаблон входных данных",
+            data=dataframe_to_csv(template),
+            file_name="prediction_template.csv",
+            mime="text/csv",
+            key="experiment_template_download"
+        )
+
+    st.write(
+        "Загрузите CSV-файл, содержащий "
+        "11 характеристик недвижимости. "
+        "Столбец Price не требуется."
+    )
+
+    uploaded = st.file_uploader(
+        "Выберите CSV для прогнозирования",
+        type=["csv"],
+        key="experiment_prediction_upload"
+    )
+
+    if uploaded is None:
+
+        st.session_state.pop(
+            "experiment_prediction_result",
+            None
+        )
+
+        return
+
+    try:
+
+        file_bytes = uploaded.getvalue()
+
+        file_hash = hashlib.sha256(
+            file_bytes
+        ).hexdigest()
+
+        source_key = (
+            experiment_name,
+            model_name,
+            file_hash
+        )
+
+        dataframe = pd.read_csv(
+            io.BytesIO(file_bytes),
+            sep=None,
+            engine="python",
+            encoding="utf-8-sig"
+        )
+
+        if len(dataframe) > 10000:
+
+            raise ValueError(
+                "Допускается не более "
+                "10 000 объектов за один запрос."
+            )
+
+        validated = predictor.validate_input(
+            dataframe
+        )
+
+        st.success(
+            "Проверка входных данных пройдена."
+        )
+
+        st.metric(
+            "Количество объектов",
+            len(validated)
+        )
+
+        st.dataframe(
+            validated.head(20),
+            use_container_width=True
+        )
+
+        saved_result = st.session_state.get(
+            "experiment_prediction_result"
+        )
+
+        # Исключение отображения устаревших прогнозов.
+        if (
+            saved_result is not None
+            and saved_result["source"] != source_key
+        ):
+
+            st.session_state.pop(
+                "experiment_prediction_result",
+                None
+            )
+
+        if st.button(
+            "Рассчитать стоимость недвижимости",
+            type="primary",
+            key="run_experiment_prediction"
+        ):
+
+            st.session_state.pop(
+                "experiment_prediction_result",
+                None
+            )
+
+            with st.spinner(
+                "Выполняется прогнозирование..."
+            ):
+
+                start = time.perf_counter()
+
+                predictions = predictor.predict(
+                    validated,
+                    model_name
+                )
+
+                elapsed = (
+                    time.perf_counter() - start
+                )
+
+            result = validated.copy()
+
+            result["Predicted price"] = (
+                predictions.round(2)
+            )
+
+            result["Price per square meter"] = (
+                result["Predicted price"]
+                / result["Area"]
+            ).round(2)
+
+            result["Model"] = model_name
+
+            result["Experiment"] = (
+                experiment_name
+            )
+
+            st.session_state[
+                "experiment_prediction_result"
+            ] = {
+                "data": result,
+                "elapsed": elapsed,
+                "source": source_key
+            }
+
+        # Результаты сохраняются при перерисовке страницы.
+        saved_result = st.session_state.get(
+            "experiment_prediction_result"
+        )
+
+        if saved_result is not None:
+
+            result = saved_result["data"]
+
+            elapsed = saved_result["elapsed"]
+
+            st.divider()
+
+            st.subheader(
+                "Результаты прогнозирования"
+            )
+
+            st.success(
+                "Прогнозирование успешно завершено."
+            )
+
+            col1, col2, col3 = st.columns(3)
+
+            col1.metric(
+                "Обработано объектов",
+                len(result)
+            )
+
+            col2.metric(
+                "Время прогнозирования",
+                f"{elapsed:.3f} с"
+            )
+
+            col3.metric(
+                "Средняя прогнозная стоимость",
+                f"{result['Predicted price'].mean():,.0f} ₽"
+                .replace(",", " ")
+            )
+
+            st.dataframe(
+                result,
+                hide_index=True,
+                use_container_width=True
+            )
+
+            st.download_button(
+                "Скачать результаты прогнозирования",
+                data=dataframe_to_csv(result),
+                file_name=(
+                    "experiment_predictions.csv"
+                ),
+                mime="text/csv",
+                key="experiment_result_download"
+            )
+
+    except Exception as error:
+
+        st.session_state.pop(
+            "experiment_prediction_result",
+            None
+        )
+
+        st.error(
+            f"Ошибка прогнозирования: {error}"
+        )
+
 def display_management():
     """Главная страница управления."""
 
@@ -490,6 +882,7 @@ def display_management():
         "Данные",
         "Обучение",
         "Модели",
+        "Применение моделей",
         "Отчеты"
     ])
 
@@ -506,5 +899,9 @@ def display_management():
         display_models_tab()
 
     with tabs[3]:
+
+        display_experiment_prediction_tab()
+
+    with tabs[4]:
 
         display_reports_tab()
