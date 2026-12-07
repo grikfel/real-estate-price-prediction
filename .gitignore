@@ -239,3 +239,5 @@ kaggle.json
 # Исходные и обработанные наборы данных
 data/raw/
 data/processed/
+
+workspace/
