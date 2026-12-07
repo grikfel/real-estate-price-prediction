@@ -23,6 +23,7 @@ sys.path.insert(0, str(SRC_DIR))
 
 from predict import RealEstatePredictor, MODEL_NAMES
 from features import FEATURES, CATEGORICAL_FEATURES
+from management_ui import display_management
 
 
 DATA_DIR = PROJECT_ROOT / "data" / "processed"
@@ -70,6 +71,30 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
+st.markdown(
+    """
+    <style>
+        .block-container {
+            padding-top: 2rem;
+            padding-bottom: 2rem;
+        }
+
+        [data-testid="stSidebar"] hr {
+            margin-top: 1.2rem;
+            margin-bottom: 1.2rem;
+        }
+
+        [data-testid="stMetricValue"] {
+            font-size: 2rem;
+        }
+
+        .stForm {
+            border-radius: 12px;
+        }
+    </style>
+    """,
+    unsafe_allow_html=True
+)
 
 def format_price(value):
     """Форматирование стоимости в рублях."""
@@ -146,18 +171,24 @@ def display_model_metrics(model_name):
     col1, col2, col3 = st.columns(3)
 
     col1.metric(
-        "MAPE",
-        f"{metrics['MAPE']:.2f}%"
+         "MAPE",
+    f"{metrics['MAPE']:.2f}%",
+    help="Средняя абсолютная процентная ошибка. "
+         "Чем меньше значение, тем лучше."
     )
 
     col2.metric(
         "R²",
-        f"{metrics['R2']:.4f}"
+        f"{metrics['R2']:.4f}",
+        help="Коэффициент детерминации. "
+             "Чем ближе значение к единице, тем лучше."
     )
 
     col3.metric(
         "Acc@15",
-        f"{metrics['Acc@15']:.2f}%"
+    f"{metrics['Acc@15']:.2f}%",
+    help="Доля объектов, для которых относительная "
+         "ошибка прогнозирования не превышает 15%."
     )
 
     st.caption(
@@ -689,7 +720,11 @@ def display_model_analysis():
 
     dataset = st.radio(
         "Выборка",
-        ["Тестовая", "Валидационная"],
+        ["Главная",
+    "Прогнозирование",
+    "Пакетное прогнозирование",
+    "Анализ моделей",
+    "Управление данными и моделями"],
         horizontal=True
     )
 
@@ -857,6 +892,7 @@ def main():
     pages = {
         "Главная": display_home,
         "Прогнозирование": display_prediction,
+        "Управление данными и моделями": display_management,
         "Пакетное прогнозирование": (
             display_batch_prediction
         ),
