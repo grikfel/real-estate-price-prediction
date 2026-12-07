@@ -402,7 +402,14 @@ def display_prediction():
             use_container_width=True
         )
 
+
     if submitted:
+
+        # Удаление предыдущего результата.
+        st.session_state.pop(
+            "single_prediction_result",
+            None
+        )
 
         property_data = {
             "Minutes to metro": minutes,
@@ -439,38 +446,11 @@ def display_prediction():
 
             return
 
-        st.divider()
+        comparison = None
 
-        st.subheader("Результат прогнозирования")
-
-        col1, col2, col3 = st.columns(3)
-
-        col1.metric(
-            "Прогнозируемая стоимость",
-            format_price(price)
-        )
-
-        col2.metric(
-            "Стоимость за м²",
-            format_price(price / area)
-        )
-
-        col3.metric(
-            "Время расчета",
-            f"{elapsed * 1000:.2f} мс"
-        )
-
-        st.caption(
-            f"Использованная модель: {model_name}"
-        )
-
-        display_model_metrics(model_name)
+        comparison_error = None
 
         if compare_models:
-
-            st.subheader(
-                "Сравнение прогнозов моделей"
-            )
 
             try:
 
@@ -479,47 +459,179 @@ def display_prediction():
                 )
 
                 comparison = pd.DataFrame({
-                    "Модель": MODEL_NAMES,
+                    "Модель": list(predictions.columns),
                     "Стоимость, руб.": [
-                        float(
-                            predictions[name].iloc[0]
-                        )
-                        for name in MODEL_NAMES
+                        float(predictions[name].iloc[0])
+                        for name in predictions.columns
                     ]
                 })
 
-                st.bar_chart(
-                    comparison.set_index("Модель")
-                )
-
-                st.dataframe(
-                    comparison.style.format({
-                        "Стоимость, руб.": "{:,.0f}"
-                    }),
-                    hide_index=True,
-                    use_container_width=True
-                )
-
             except Exception as error:
 
-                st.warning(
-                    f"Не удалось сравнить модели: {error}"
-                )
+                comparison_error = str(error)
 
-        result = pd.DataFrame([{
-            **property_data,
-            "Model": model_name,
-            "Predicted price": price
-        }])
+        # Сохранение результатов в состоянии сессии.
+        st.session_state[
+            "single_prediction_result"
+        ] = {
+            "property_data": property_data,
+            "model_name": model_name,
+            "price": price,
+            "elapsed": elapsed,
+            "comparison": comparison,
+            "comparison_error": comparison_error
+        }
+
+    # Восстановление ранее рассчитанного прогноза.
+    saved_result = st.session_state.get(
+        "single_prediction_result"
+    )
+
+    if saved_result is None:
+
+        return
+
+    # Исключение отображения результата другой модели.
+    if saved_result["model_name"] != model_name:
+
+        st.session_state.pop(
+            "single_prediction_result",
+            None
+        )
+
+        st.info(
+            "Модель прогнозирования изменена. "
+            "Выполните новый расчет стоимости."
+        )
+
+        return
+
+    property_data = saved_result["property_data"]
+
+    price = saved_result["price"]
+
+    elapsed = saved_result["elapsed"]
+
+    comparison = saved_result["comparison"]
+
+    st.divider()
+
+    st.subheader("Результат прогнозирования")
+
+    st.caption(
+        "Отображается результат последнего расчета. "
+        "После изменения характеристик объекта "
+        "необходимо повторно рассчитать стоимость."
+    )
+
+    col1, col2, col3 = st.columns(3)
+
+    col1.metric(
+        "Прогнозируемая стоимость",
+        format_price(price)
+    )
+
+    col2.metric(
+        "Стоимость за м²",
+        format_price(
+            price / property_data["Area"]
+        )
+    )
+
+    col3.metric(
+        "Время расчета",
+        f"{elapsed * 1000:.2f} мс"
+    )
+
+    st.caption(
+        f"Использованная модель: "
+        f"{saved_result['model_name']}"
+    )
+
+    display_model_metrics(
+        saved_result["model_name"]
+    )
+
+    # Отображение характеристик рассчитанного объекта.
+    with st.expander("Характеристики рассчитанного объекта"):
+
+        st.dataframe(
+            pd.DataFrame([property_data]),
+            hide_index=True,
+            use_container_width=True
+        )
+
+    # Отображение сохраненного сравнения моделей.
+    if comparison is not None:
+
+        st.subheader(
+            "Сравнение прогнозов моделей"
+        )
+
+        st.bar_chart(
+            comparison.set_index("Модель")
+        )
+
+        st.dataframe(
+            comparison.style.format({
+                "Стоимость, руб.": "{:,.0f}"
+            }),
+            hide_index=True,
+            use_container_width=True
+        )
+
+    if saved_result["comparison_error"] is not None:
+
+        st.warning(
+            "Не удалось сравнить модели: "
+            + saved_result["comparison_error"]
+        )
+
+    result = pd.DataFrame([{
+        **property_data,
+        "Model": saved_result["model_name"],
+        "Predicted price": price,
+        "Price per square meter": (
+            price / property_data["Area"]
+        )
+    }])
+
+    st.download_button(
+        "Скачать результат",
+        data=result.to_csv(
+            index=False
+        ).encode("utf-8-sig"),
+        file_name="prediction.csv",
+        mime="text/csv",
+        key="single_prediction_download"
+    )
+
+    if comparison is not None:
 
         st.download_button(
-            "Скачать результат",
-            data=result.to_csv(
+            "Скачать сравнение моделей",
+            data=comparison.to_csv(
                 index=False
             ).encode("utf-8-sig"),
-            file_name="prediction.csv",
-            mime="text/csv"
+            file_name="model_comparison.csv",
+            mime="text/csv",
+            key="single_comparison_download"
         )
+
+    if st.button(
+        "Очистить результат",
+        key="clear_single_prediction"
+    ):
+
+        st.session_state.pop(
+            "single_prediction_result",
+            None
+        )
+
+        st.rerun()
+
+
+
 
 
 def display_batch_prediction():
