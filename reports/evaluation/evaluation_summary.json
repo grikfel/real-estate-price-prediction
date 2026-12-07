@@ -1,0 +1,32 @@
+{
+    "evaluation_type": "independent_holdout_test",
+    "test_sample_size": 2785,
+    "evaluated_models": [
+        "Median baseline",
+        "Ridge",
+        "HistGradientBoosting",
+        "MLP v1",
+        "MLP v2",
+        "Weighted Ensemble"
+    ],
+    "target_requirements": {
+        "MAPE_max": 20.0,
+        "R2_min": 0.85,
+        "Acc@15_min": 70.0
+    },
+    "best_test_mape": {
+        "model": "Weighted Ensemble",
+        "value": 11.908406136126985
+    },
+    "best_test_r2": {
+        "model": "HistGradientBoosting",
+        "value": 0.8341212283531229
+    },
+    "best_test_accuracy": {
+        "model": "Weighted Ensemble",
+        "value": 74.8294434470377
+    },
+    "models_meeting_requirements": [],
+    "model_parameters_changed": false,
+    "selection_note": "Тестовые результаты предназначены для итоговой оценки, а не для повторного подбора параметров."
+}
