@@ -397,11 +397,19 @@ class RealEstatePredictor:
 
     def load_all_models(self):
         """
-        Предварительная загрузка всех моделей.
+        Предварительная загрузка всех доступных
+        моделей из выбранной директории.
         """
 
-        for model_name in MODEL_NAMES:
+        available_models = self.get_available_models()
 
+        if not available_models:
+            raise FileNotFoundError(
+                "В выбранной директории "
+                "не найдены сохраненные модели."
+            )
+
+        for model_name in available_models:
             self.load_model(model_name)
 
             print(f"{model_name}: OK")
@@ -581,7 +589,7 @@ class RealEstatePredictor:
             index=dataframe.index
         )
 
-        for model_name in MODEL_NAMES:
+        for model_name in self.get_available_models():
 
             result[model_name] = self.predict(
                 dataframe,
@@ -612,10 +620,60 @@ class RealEstatePredictor:
 
     def get_available_models(self):
         """
-        Получение списка доступных моделей.
+        Определение доступных моделей на основании
+        сохраненных файлов в выбранной директории.
         """
 
-        return MODEL_NAMES.copy()
+        required_files = {
+            "Ridge": [
+                "ridge/model.joblib"
+            ],
+            "HistGradientBoosting": [
+                "histgradientboosting/model.joblib"
+            ],
+            "MLP v1": [
+                "mlp_v1/model.pt",
+                "mlp_v1/preprocessor.joblib"
+            ],
+            "MLP v2": [
+                "mlp_v2/model.pt",
+                "mlp_v2/preprocessor.joblib"
+            ]
+        }
+
+        available_models = []
+
+        for model_name, files in required_files.items():
+
+            if all(
+                    (self.models_dir / file).is_file()
+                    for file in files
+            ):
+                available_models.append(model_name)
+
+        ensemble_components = {
+            "HistGradientBoosting",
+            "MLP v1",
+            "MLP v2"
+        }
+
+        ensemble_metadata = (
+                self.models_dir
+                / "ensemble"
+                / "metadata.json"
+        )
+
+        if (
+                ensemble_metadata.is_file()
+                and ensemble_components.issubset(
+            available_models
+        )
+        ):
+            available_models.append(
+                "Weighted Ensemble"
+            )
+
+        return available_models
 
 
 def verify_validation_predictions(predictor, dataframe):
