@@ -1,0 +1,33 @@
+{
+    "model_name": "Weighted Ensemble",
+    "ensemble_type": "weighted_arithmetic_mean",
+    "weights": {
+        "HistGradientBoosting": 0.4,
+        "MLP v1": 0.5,
+        "MLP v2": 0.1
+    },
+    "component_models": {
+        "HistGradientBoosting": "models/histgradientboosting/model.joblib",
+        "MLP v1": "models/mlp_v1/model.pt",
+        "MLP v2": "models/mlp_v2/model.pt"
+    },
+    "validation_metrics": {
+        "MAE": 7824261.643461894,
+        "RMSE": 36315541.191474095,
+        "MAPE": 11.619374477242886,
+        "R2": 0.7823084416025877,
+        "Acc@10": 59.964093357271096,
+        "Acc@15": 74.93716337522442,
+        "Acc@20": 84.56014362657092
+    },
+    "target_requirements": {
+        "MAPE_max": 20.0,
+        "R2_min": 0.85,
+        "Acc@15_min": 70.0
+    },
+    "meets_requirements": false,
+    "requirement_penalty": 0.07963712752636735,
+    "selection_reason": "Для ансамблевой модели выбрана конфигурация с минимальным MAPE. Конфигурация с максимальным R2 соответствует самостоятельной модели HistGradientBoosting. Одновременное выполнение всех целевых требований оценивается отдельно.",
+    "weight_step": 0.05,
+    "optimization_time_seconds": 0.25457030000006853
+}
