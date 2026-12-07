@@ -1,0 +1,61 @@
+{
+    "model_name": "MLP v1",
+    "best_experiment": "mlp_v1_exp_02",
+    "model_config": {
+        "model_name": "MLP v1",
+        "input_dim": 322,
+        "hidden_dims": [
+            256,
+            128,
+            64
+        ],
+        "dropout": 0.1
+    },
+    "training_config": {
+        "learning_rate": 0.001,
+        "weight_decay": 0.0001,
+        "batch_size": 256,
+        "max_epochs": 150,
+        "patience": 15,
+        "min_delta": 0.01,
+        "huber_delta": 1.0,
+        "scheduler_patience": 5,
+        "scheduler_factor": 0.5,
+        "random_state": 42
+    },
+    "parameter_count": 123905,
+    "best_epoch": 43,
+    "epochs_completed": 58,
+    "training_time_seconds": 13.795310299999983,
+    "device": "cuda",
+    "peak_gpu_memory_mb": 19.89404296875,
+    "validation_metrics": {
+        "MAE": 8780369.997701336,
+        "RMSE": 43637170.88161978,
+        "MAPE": 12.371790404575439,
+        "R2": 0.6856816559062371,
+        "Acc@10": 57.23518850987433,
+        "Acc@15": 73.24955116696589,
+        "Acc@20": 83.26750448833035
+    },
+    "target_scaler": {
+        "mean": 16.60400410311009,
+        "std": 1.0831049182985943,
+        "transform": "standardized_log1p"
+    },
+    "features": [
+        "Minutes to metro",
+        "Number of rooms",
+        "Area",
+        "Living area",
+        "Kitchen area",
+        "Floor",
+        "Number of floors",
+        "Apartment type",
+        "Metro station",
+        "Region",
+        "Renovation"
+    ],
+    "target": "Price",
+    "pytorch_version": "2.7.1+cu128"
+}
