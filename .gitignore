@@ -235,3 +235,7 @@ __pycache__/
 # Конфиденциальные данные
 .env
 kaggle.json
+
+# Исходные и обработанные наборы данных
+data/raw/
+data/processed/
